@@ -256,6 +256,19 @@ def test_condensation_retries_when_first_pass_only_shrinks_slightly():
     assert 'one quarter of their current length' in calls[1]
 
 
+def test_nonshrinking_condensation_has_bounded_split_work():
+    source = 'evidence ' * 900
+    calls = []
+
+    def generate(settings, model, prompt, structured=False):
+        calls.append(prompt)
+        return prompt.split('\n', 1)[1]
+
+    result = summary.condense_batch(Settings(), 'custom', [source], generate)
+    assert len(calls) <= 6
+    assert ''.join(result) == source
+
+
 def test_nonshrinking_reduction_fails(monkeypatch):
     monkeypatch.setattr(summary,'generate',lambda *a,**k:'n'*11000)
     with pytest.raises(ValueError,match='could not condense evidence without losing material'):

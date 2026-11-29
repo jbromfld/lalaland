@@ -12,6 +12,7 @@ HEADINGS = ['Takeaway', 'How it works', 'Engineering relevance', 'Adoption and t
 CONDENSATION_CONTEXT_BYTES = 10000
 CONDENSATION_NOTE_BYTES = 5000
 MAX_CONDENSATION_ROUNDS = 8
+MAX_CONDENSATION_SPLIT_DEPTH = 1
 
 
 class IncompleteGenerationError(ValueError):
@@ -183,11 +184,11 @@ def condense_batch(settings, model, batch, run_generation, depth=0):
     retried_size = len(retried.encode('utf-8'))
     if retried_size * 4 <= source_size * 3:
         return [retried]
-    if len(batch) > 1 and depth < 3:
+    if len(batch) > 1 and depth < MAX_CONDENSATION_SPLIT_DEPTH:
         midpoint = len(batch) // 2
         return (condense_batch(settings, model, batch[:midpoint], run_generation, depth + 1)
                 + condense_batch(settings, model, batch[midpoint:], run_generation, depth + 1))
-    if source_size > 2000 and depth < 3:
+    if source_size > 2000 and depth < MAX_CONDENSATION_SPLIT_DEPTH:
         smaller_parts = split_evidence_note(batch[0], max(1000, source_size // 2))
         if len(smaller_parts) > 1:
             return [result for part in smaller_parts
